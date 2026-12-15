@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { delay, of, throwError } from 'rxjs';
 import { DocumentDetail } from './document-detail';
@@ -50,6 +50,59 @@ describe('DocumentDetail', () => {
     expect(el.textContent).toContain('Electricity bill');
     expect(el.querySelector('a[href="/collections/2"]')?.textContent).toContain('Taxes');
     expect(el.querySelector('a[href="/documents/7/edit"]')).not.toBeNull();
+  });
+
+  it('does not show a summary for documents without a PDF', async () => {
+    const harness = await navigateToDocument(7);
+
+    expect(harness.routeNativeElement!.querySelector('.summary')).toBeNull();
+  });
+
+  it('shows the summary', async () => {
+    documentService.getById.mockReturnValue(of({ ...doc, summaryStatus: 'COMPLETED', summary: 'A power bill.' }));
+
+    const harness = await navigateToDocument(7);
+
+    expect(harness.routeNativeElement!.querySelector('.summary')?.textContent).toContain('A power bill.');
+  });
+
+  it('tells the user if the summary failed', async () => {
+    documentService.getById.mockReturnValue(of({ ...doc, summaryStatus: 'FAILED' }));
+
+    const harness = await navigateToDocument(7);
+
+    expect(harness.routeNativeElement!.textContent).toContain('The summary could not be generated.');
+  });
+
+  it('polls a pending summary until it is complete, even if one request fails', async () => {
+    vi.useFakeTimers();
+    try {
+      documentService.getById
+        .mockReturnValueOnce(of({ ...doc, summaryStatus: 'PENDING' }))
+        .mockReturnValueOnce(throwError(() => ({ status: 502 })))
+        .mockReturnValue(of({ ...doc, summaryStatus: 'COMPLETED', summary: 'A power bill.' }));
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }) } } },
+          { provide: DocumentService, useValue: documentService }
+        ]
+      });
+      const fixture = TestBed.createComponent(DocumentDetail);
+      const el = fixture.nativeElement as HTMLElement;
+      fixture.detectChanges();
+      expect(el.textContent).toContain('The summary is being generated');
+
+      vi.advanceTimersByTime(3000);
+      expect(el.textContent).toContain('The summary is being generated');
+      vi.advanceTimersByTime(3000);
+      expect(el.textContent).toContain('A power bill.');
+
+      vi.advanceTimersByTime(30000);
+      expect(documentService.getById).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows an error message if the document cannot be loaded', async () => {

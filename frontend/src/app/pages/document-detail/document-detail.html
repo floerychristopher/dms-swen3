@@ -15,6 +15,18 @@
           <a [routerLink]="['/collections', document.collectionId]">{{ document.collectionName }}</a>
         </p>
       </div>
+
+      <section *ngIf="document.summaryStatus" class="summary" aria-live="polite">
+        <h3>Summary</h3>
+        <p *ngIf="document.summaryStatus === 'COMPLETED'" class="summary-text">{{ document.summary }}</p>
+        <ng-container *ngIf="document.summaryStatus === 'PENDING'">
+          <p>The summary is being generated …</p>
+          <mat-progress-bar mode="indeterminate" aria-label="Generating summary"></mat-progress-bar>
+        </ng-container>
+        <p *ngIf="document.summaryStatus === 'FAILED'" class="summary-failed">
+          The summary could not be generated.
+        </p>
+      </section>
     </mat-card-content>
 
     <mat-card-actions>

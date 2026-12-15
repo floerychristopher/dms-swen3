@@ -1,3 +1,5 @@
+export type SummaryStatus = 'PENDING' | 'COMPLETED' | 'FAILED';
+
 export interface DocumentResponse {
   id: number;
   title: string;
@@ -6,6 +8,9 @@ export interface DocumentResponse {
   updatedAt?: string;
   collectionId?: number;
   collectionName?: string;
+  /** Not set for documents without a PDF. */
+  summaryStatus?: SummaryStatus | null;
+  summary?: string | null;
 }
 
 export interface DocumentRequest {
