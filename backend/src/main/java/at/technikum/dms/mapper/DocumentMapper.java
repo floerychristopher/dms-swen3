@@ -19,7 +19,9 @@ public class DocumentMapper {
                 document.getCreatedAt(),
                 document.getUpdatedAt(),
                 collection != null ? collection.getId() : null,
-                collection != null ? collection.getName() : null
+                collection != null ? collection.getName() : null,
+                document.getSummaryStatus(),
+                document.getSummary()
         );
     }
 

@@ -39,7 +39,7 @@ class CollectionControllerTest {
 
     private static DocumentResponse document(Long id, Long collectionId, String collectionName) {
         return new DocumentResponse(id, "Doc " + id, null, LocalDateTime.of(2026, 10, 1, 12, 0), null,
-                collectionId, collectionName);
+                collectionId, collectionName, null, null);
     }
 
     @Test

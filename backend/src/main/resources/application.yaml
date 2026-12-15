@@ -16,6 +16,13 @@ spring:
     publisher-returns: true
     template:
       mandatory: true
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-retries: 2
+          initial-interval: 2s
+          multiplier: 2
     # Lokale Defaults (passend zu docker-compose); im Container per SPRING_RABBITMQ_* überschrieben
     host: localhost
     port: 5672

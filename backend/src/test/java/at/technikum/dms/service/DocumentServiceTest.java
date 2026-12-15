@@ -4,11 +4,13 @@ import at.technikum.dms.dto.DocumentRequest;
 import at.technikum.dms.dto.DocumentResponse;
 import at.technikum.dms.entity.Document;
 import at.technikum.dms.entity.DocumentCollection;
+import at.technikum.dms.entity.SummaryStatus;
 import at.technikum.dms.exception.ResourceNotFoundException;
 import at.technikum.dms.mapper.DocumentMapper;
 import at.technikum.dms.repository.CollectionRepository;
 import at.technikum.dms.repository.DocumentRepository;
 import at.technikum.dms.repository.DocumentOutboxRepository;
+import at.technikum.dms.storage.DocumentStorage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -16,12 +18,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -41,6 +45,9 @@ class DocumentServiceTest {
 
     @Mock
     private DocumentOutboxRepository outbox;
+
+    @Mock
+    private DocumentStorage storage;
 
     @Spy
     private DocumentMapper documentMapper = new DocumentMapper();
@@ -98,7 +105,36 @@ class DocumentServiceTest {
         assertThat(captor.getValue().getDescription()).isNull();
         assertThat(captor.getValue().getCollection()).isNull();
         assertThat(result.id()).isEqualTo(1L);
+        assertThat(result.summaryStatus()).isNull();
         verifyNoInteractions(collectionRepository);
+    }
+
+    @Test
+    void createDocument_withPdf_waitsForSummary() {
+        var pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", new byte[0]);
+        when(storage.store(pdf)).thenReturn("a.pdf");
+        when(documentRepository.save(any(Document.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DocumentResponse result = documentService.createDocument(new DocumentRequest("Bill", null, null), pdf);
+
+        assertThat(result.summaryStatus()).isEqualTo(SummaryStatus.PENDING);
+        assertThat(result.summary()).isNull();
+    }
+
+    @Test
+    void storeSummary_updatesDocument() {
+        when(documentRepository.updateSummary(1L, SummaryStatus.COMPLETED, "Short.")).thenReturn(1);
+
+        documentService.storeSummary(1L, SummaryStatus.COMPLETED, "Short.");
+
+        verify(documentRepository).updateSummary(1L, SummaryStatus.COMPLETED, "Short.");
+    }
+
+    @Test
+    void storeSummary_deletedDocument_isIgnored() {
+        when(documentRepository.updateSummary(1L, SummaryStatus.FAILED, null)).thenReturn(0);
+
+        assertThatCode(() -> documentService.storeSummary(1L, SummaryStatus.FAILED, null)).doesNotThrowAnyException();
     }
 
     @Test

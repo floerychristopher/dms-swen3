@@ -37,3 +37,10 @@ Der Ablauf über RabbitMQ (Konsole unter `http://localhost:15672`, Anmeldung mit
 | Zusammenfassung fertig oder fehlgeschlagen | `document.summary` | genai-worker | backend |
 
 Vorübergehende Fehler der API (Timeout, HTTP 429 und 5xx) wiederholt der Worker nach 5, 15 und 45 Sekunden. Danach liegt die Nachricht in `document.genai.failed`. Dauerhafte Fehler wie ein ungültiger API-Key werden sofort als `FAILED` gemeldet. Ohne API-Key laufen Upload und OCR normal weiter.
+
+Das Backend speichert das Ergebnis in den Spalten `summary` und `summary_status` (`PENDING`, `COMPLETED` oder `FAILED`) der Tabelle `documents`.
+
+```powershell
+curl.exe -s http://localhost:8080/api/documents/1
+docker compose exec postgres psql -U db_user -d document_db -c "select id, title, summary_status, summary from documents;"
+```

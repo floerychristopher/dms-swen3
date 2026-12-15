@@ -2,6 +2,7 @@ package at.technikum.dms.repository;
 
 import at.technikum.dms.entity.Document;
 import at.technikum.dms.entity.DocumentCollection;
+import at.technikum.dms.entity.SummaryStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,6 +78,36 @@ class DocumentRepositoryTest {
         assertThat(updated).isEqualTo(2);
         assertThat(documentRepository.count()).isEqualTo(3);
         assertThat(documentRepository.countByCollectionId(invoices.getId())).isZero();
+    }
+
+    @Test
+    void updateSummary_storesLongTextWithoutTouchingUpdatedAt() {
+        Long id = documentRepository.findAllBy(Sort.by("title")).getFirst().getId();
+        String summary = "x".repeat(5000);
+
+        int updated = documentRepository.updateSummary(id, SummaryStatus.COMPLETED, summary);
+        em.clear();
+
+        Document document = documentRepository.findById(id).orElseThrow();
+        assertThat(updated).isEqualTo(1);
+        assertThat(document.getSummary()).isEqualTo(summary);
+        assertThat(document.getSummaryStatus()).isEqualTo(SummaryStatus.COMPLETED);
+        assertThat(document.getUpdatedAt()).isNull();
+        assertThat(documentRepository.updateSummary(-1L, SummaryStatus.FAILED, null)).isZero();
+    }
+
+    @Test
+    void updatingADocument_keepsSummaryStoredInTheMeantime() {
+        Document loadedBefore = documentRepository.findAllBy(Sort.by("title")).getFirst();
+        documentRepository.updateSummary(loadedBefore.getId(), SummaryStatus.COMPLETED, "Short.");
+
+        loadedBefore.setTitle("Renamed");
+        em.flush();
+        em.clear();
+
+        Document document = documentRepository.findById(loadedBefore.getId()).orElseThrow();
+        assertThat(document.getTitle()).isEqualTo("Renamed");
+        assertThat(document.getSummary()).isEqualTo("Short.");
     }
 
     @Test

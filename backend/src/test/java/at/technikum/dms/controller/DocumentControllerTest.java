@@ -2,6 +2,7 @@ package at.technikum.dms.controller;
 
 import at.technikum.dms.dto.DocumentRequest;
 import at.technikum.dms.dto.DocumentResponse;
+import at.technikum.dms.entity.SummaryStatus;
 import at.technikum.dms.exception.ResourceNotFoundException;
 import at.technikum.dms.service.DocumentService;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,8 @@ class DocumentControllerTest {
     private DocumentService documentService;
 
     private static DocumentResponse response(Long id, String title) {
-        return new DocumentResponse(id, title, "Desc", LocalDateTime.of(2026, 10, 1, 12, 0), null, null, null);
+        return new DocumentResponse(id, title, "Desc", LocalDateTime.of(2026, 10, 1, 12, 0), null, null, null,
+                SummaryStatus.COMPLETED, "Short summary.");
     }
 
     @Test
@@ -47,6 +49,16 @@ class DocumentControllerTest {
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].title").value("Test Title"))
                 .andExpect(jsonPath("$[0].createdAt").value("2026-10-01T12:00:00"));
+    }
+
+    @Test
+    void getDocument_returnsSummary() throws Exception {
+        when(documentService.getDocument(1L)).thenReturn(response(1L, "Invoice"));
+
+        mockMvc.perform(get("/api/documents/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summaryStatus").value("COMPLETED"))
+                .andExpect(jsonPath("$.summary").value("Short summary."));
     }
 
     @Test

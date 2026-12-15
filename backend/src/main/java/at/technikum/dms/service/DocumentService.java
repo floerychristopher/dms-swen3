@@ -4,6 +4,7 @@ import at.technikum.dms.dto.DocumentRequest;
 import at.technikum.dms.dto.DocumentResponse;
 import at.technikum.dms.entity.Document;
 import at.technikum.dms.entity.DocumentCollection;
+import at.technikum.dms.entity.SummaryStatus;
 import at.technikum.dms.exception.ResourceNotFoundException;
 import at.technikum.dms.mapper.DocumentMapper;
 import at.technikum.dms.messaging.DocumentCreatedMessage;
@@ -12,6 +13,7 @@ import at.technikum.dms.repository.DocumentRepository;
 import at.technikum.dms.repository.DocumentOutboxRepository;
 import at.technikum.dms.storage.DocumentStorage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -53,6 +56,7 @@ public class DocumentService {
         document.setCollection(resolveCollection(request.collectionId()));
         if (file != null) {
             document.setStorageKey(storage.store(file));
+            document.setSummaryStatus(SummaryStatus.PENDING);
         }
 
         Document savedDocument = documentRepository.save(document);
@@ -77,6 +81,16 @@ public class DocumentService {
         if (document.getStorageKey() != null) {
             storage.removeAfterCommit(document.getStorageKey());
         }
+    }
+
+    /** Wird aufgerufen, sobald der GenAI-Worker (oder bei OCR-Fehlern der OCR-Worker) ein Ergebnis meldet. */
+    @Transactional
+    public void storeSummary(Long documentId, SummaryStatus status, String summary) {
+        if (documentRepository.updateSummary(documentId, status, summary) == 0) {
+            log.info("Ignoring summary for deleted document {}", documentId);
+            return;
+        }
+        log.info("Stored summary for document {} (status: {})", documentId, status);
     }
 
     Document findDocumentOrThrow(Long id) {

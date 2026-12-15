@@ -2,11 +2,14 @@ package at.technikum.dms.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "documents")
+// Nur geänderte Spalten schreiben: sonst könnte eine Bearbeitung eine gleichzeitig gespeicherte Summary überschreiben
+@DynamicUpdate
 @Getter
 @Setter
 @Builder
@@ -34,6 +37,14 @@ public class Document {
 
     @Column(updatable = false)
     private String storageKey;
+
+    /** Automatisch erzeugte Zusammenfassung; gesetzt, sobald summaryStatus COMPLETED ist. */
+    @Column(columnDefinition = "text")
+    private String summary;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private SummaryStatus summaryStatus;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "collection_id")

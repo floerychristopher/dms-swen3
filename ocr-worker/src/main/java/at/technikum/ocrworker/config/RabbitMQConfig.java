@@ -4,10 +4,6 @@ import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.FanoutExchange;
 import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.rabbit.retry.MessageRecoverer;
-import org.springframework.amqp.rabbit.retry.RepublishMessageRecovererWithConfirms;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
@@ -22,6 +18,8 @@ public class RabbitMQConfig {
     public static final String OCR_COMPLETED_EXCHANGE = "document.ocr.completed";
     /** Muss mit dem Queue-Namen im GenAI-Worker übereinstimmen. */
     public static final String GENAI_QUEUE = "document.genai";
+    /** Muss mit dem Queue-Namen im REST-Server übereinstimmen. */
+    public static final String SUMMARY_QUEUE = "document.summary";
 
     @Bean
     public FanoutExchange ocrCompletedExchange() {
@@ -45,9 +43,8 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public MessageRecoverer ocrFailureRecoverer(RabbitTemplate rabbitTemplate) {
-        return new RepublishMessageRecovererWithConfirms(rabbitTemplate, "", OCR_FAILED_QUEUE,
-                CachingConnectionFactory.ConfirmType.CORRELATED);
+    public Queue summaryQueue() {
+        return new Queue(SUMMARY_QUEUE, true);
     }
 
     /** Queue auch hier deklarieren, damit die Startreihenfolge von Backend und Worker egal ist. */

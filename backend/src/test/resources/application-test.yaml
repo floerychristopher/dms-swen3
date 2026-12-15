@@ -9,4 +9,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
-
+  # Tests laufen ohne RabbitMQ
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
