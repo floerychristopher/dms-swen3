@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -42,14 +43,15 @@ public class OcrService {
         this.languages = languages;
     }
 
-    public void process(Long documentId, String storageKey) {
+    /** Liefert den erkannten Text; leer, wenn das Dokument inzwischen gelöscht wurde. */
+    public Optional<String> process(Long documentId, String storageKey) {
         Path workspace = null;
         try {
             workspace = Files.createTempDirectory("dms-ocr-");
             Path pdf = workspace.resolve("document.pdf");
             if (!downloadPdf(storageKey, pdf)) {
                 log.info("Skipping OCR for document {} because its PDF is missing", documentId);
-                return;
+                return Optional.empty();
             }
 
             long deadline = System.nanoTime() + JOB_TIMEOUT.toNanos();
@@ -71,9 +73,10 @@ public class OcrService {
                 }
                 storage.removeObject(RemoveObjectArgs.builder().bucket(BUCKET).object(resultKey).build());
                 log.info("Removed OCR result for deleted document {}", documentId);
-                return;
+                return Optional.empty();
             }
             log.info("Completed OCR for document {} ({} pages, result: {})", documentId, pages, resultKey);
+            return Optional.of(Files.readString(text, StandardCharsets.UTF_8));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new OcrProcessingException("OCR interrupted for document " + documentId, ex);

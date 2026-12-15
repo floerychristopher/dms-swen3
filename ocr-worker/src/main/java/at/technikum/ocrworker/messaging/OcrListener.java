@@ -14,9 +14,11 @@ public class OcrListener {
     //Infos überProgrammablauf ausgeben
     private static final Logger log = LoggerFactory.getLogger(OcrListener.class);
     private final OcrService ocrService;
+    private final OcrCompletedPublisher publisher;
 
-    public OcrListener(OcrService ocrService) {
+    public OcrListener(OcrService ocrService, OcrCompletedPublisher publisher) {
         this.ocrService = ocrService;
+        this.publisher = publisher;
     }
 
     //Sobald Nachricht in Queue, ruft Spring Methode auf
@@ -28,6 +30,7 @@ public class OcrListener {
         }
         log.info("Received document {} for OCR processing (storage key: {})",
                 message.documentId(), message.storageKey());
-        ocrService.process(message.documentId(), message.storageKey());
+        ocrService.process(message.documentId(), message.storageKey()).ifPresent(text ->
+                publisher.publish(new OcrCompletedMessage(message.documentId(), text)));
     }
 }
