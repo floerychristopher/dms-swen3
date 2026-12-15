@@ -10,6 +10,7 @@ import at.technikum.dms.mapper.DocumentMapper;
 import at.technikum.dms.repository.CollectionRepository;
 import at.technikum.dms.repository.DocumentRepository;
 import at.technikum.dms.repository.DocumentOutboxRepository;
+import at.technikum.dms.search.DocumentSearchIndex;
 import at.technikum.dms.storage.DocumentStorage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,6 +50,9 @@ class DocumentServiceTest {
     @Mock
     private DocumentStorage storage;
 
+    @Mock
+    private DocumentSearchIndex searchIndex;
+
     @Spy
     private DocumentMapper documentMapper = new DocumentMapper();
 
@@ -81,6 +85,16 @@ class DocumentServiceTest {
     }
 
     @Test
+    void searchDocuments_keepsRelevanceOrderAndSkipsDeletedDocuments() {
+        when(searchIndex.search("Hello")).thenReturn(List.of(3L, 99L, 1L));
+        when(documentRepository.findAllByIdIn(List.of(3L, 99L, 1L)))
+                .thenReturn(List.of(document(1L, "Doc 1"), document(3L, "Doc 3")));
+
+        assertThat(documentService.searchDocuments("Hello")).extracting(DocumentResponse::id)
+                .containsExactly(3L, 1L);
+    }
+
+    @Test
     void getDocument_unknownId_throwsNotFound() {
         when(documentRepository.findById(42L)).thenReturn(Optional.empty());
 
@@ -105,6 +119,7 @@ class DocumentServiceTest {
         assertThat(captor.getValue().getDescription()).isNull();
         assertThat(captor.getValue().getCollection()).isNull();
         assertThat(result.id()).isEqualTo(1L);
+        verify(searchIndex).updateAfterCommit(1L, "Test PDF", null);
         assertThat(result.summaryStatus()).isNull();
         verifyNoInteractions(collectionRepository);
     }
@@ -135,6 +150,7 @@ class DocumentServiceTest {
         when(documentRepository.updateSummary(1L, SummaryStatus.FAILED, null)).thenReturn(0);
 
         assertThatCode(() -> documentService.storeSummary(1L, SummaryStatus.FAILED, null)).doesNotThrowAnyException();
+        verify(searchIndex).removeAfterCommit(1L);
     }
 
     @Test
@@ -168,6 +184,7 @@ class DocumentServiceTest {
         DocumentResponse result = documentService.updateDocument(1L, new DocumentRequest("New", "New desc", null));
 
         assertThat(result.title()).isEqualTo("New");
+        verify(searchIndex).updateAfterCommit(1L, "New", "New desc");
         assertThat(result.description()).isEqualTo("New desc");
         assertThat(result.collectionId()).isNull();
     }
@@ -214,6 +231,7 @@ class DocumentServiceTest {
         documentService.deleteDocument(1L);
 
         verify(documentRepository).delete(existing);
+        verify(searchIndex).removeAfterCommit(1L);
     }
 
     @Test

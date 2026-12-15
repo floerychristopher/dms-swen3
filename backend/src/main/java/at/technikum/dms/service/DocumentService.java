@@ -11,6 +11,7 @@ import at.technikum.dms.messaging.DocumentCreatedMessage;
 import at.technikum.dms.repository.CollectionRepository;
 import at.technikum.dms.repository.DocumentRepository;
 import at.technikum.dms.repository.DocumentOutboxRepository;
+import at.technikum.dms.search.DocumentSearchIndex;
 import at.technikum.dms.storage.DocumentStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -34,9 +39,23 @@ public class DocumentService {
     private final DocumentMapper documentMapper;
     private final DocumentOutboxRepository outbox;
     private final DocumentStorage storage;
+    private final DocumentSearchIndex searchIndex;
 
     public List<DocumentResponse> getAllDocuments() {
         return documentRepository.findAllBy(NEWEST_FIRST).stream()
+                .map(documentMapper::toResponse)
+                .toList();
+    }
+
+    /** Volltextsuche, beste Treffer zuerst. Die Daten kommen aus der Datenbank, Elasticsearch liefert nur die IDs. */
+    public List<DocumentResponse> searchDocuments(String query) {
+        List<Long> ids = searchIndex.search(query);
+        Map<Long, Document> documents = documentRepository.findAllByIdIn(ids).stream()
+                .collect(Collectors.toMap(Document::getId, Function.identity()));
+        log.info("Search found {} document(s)", documents.size());
+        return ids.stream()
+                .map(documents::get)
+                .filter(Objects::nonNull) // inzwischen gelöscht
                 .map(documentMapper::toResponse)
                 .toList();
     }
@@ -62,6 +81,7 @@ public class DocumentService {
         Document savedDocument = documentRepository.save(document);
         outbox.save(new DocumentCreatedMessage(savedDocument.getId(), savedDocument.getTitle(),
                 savedDocument.getStorageKey()));
+        searchIndex.updateAfterCommit(savedDocument.getId(), savedDocument.getTitle(), savedDocument.getDescription());
 
         return documentMapper.toResponse(savedDocument);
     }
@@ -71,6 +91,7 @@ public class DocumentService {
         Document document = findDocumentOrThrow(id);
         documentMapper.updateEntity(document, request);
         document.setCollection(resolveCollection(request.collectionId()));
+        searchIndex.updateAfterCommit(id, document.getTitle(), document.getDescription());
         return documentMapper.toResponse(documentRepository.save(document));
     }
 
@@ -78,6 +99,7 @@ public class DocumentService {
     public void deleteDocument(Long id) {
         Document document = findDocumentOrThrow(id);
         documentRepository.delete(document);
+        searchIndex.removeAfterCommit(id);
         if (document.getStorageKey() != null) {
             storage.removeAfterCommit(document.getStorageKey());
         }
@@ -88,6 +110,8 @@ public class DocumentService {
     public void storeSummary(Long documentId, SummaryStatus status, String summary) {
         if (documentRepository.updateSummary(documentId, status, summary) == 0) {
             log.info("Ignoring summary for deleted document {}", documentId);
+            // Der Worker kann den Text nach dem Löschen noch indiziert haben
+            searchIndex.removeAfterCommit(documentId);
             return;
         }
         log.info("Stored summary for document {} (status: {})", documentId, status);

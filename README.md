@@ -53,3 +53,9 @@ Der `genai-worker` speichert den erkannten Text außerdem in Elasticsearch (Inde
 ```powershell
 curl.exe -s "http://localhost:9200/documents/_search?q=content:Hello&pretty"
 ```
+
+Die Suche läuft über das Backend. Sie durchsucht Titel, Beschreibung und Inhalt und findet auch Wörter mit kleinen Tippfehlern.
+
+```powershell
+curl.exe -s "http://localhost:8080/api/documents/search?q=Hello"
+```

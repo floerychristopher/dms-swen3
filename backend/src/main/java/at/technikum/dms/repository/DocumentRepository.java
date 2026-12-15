@@ -20,6 +20,9 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     @EntityGraph(attributePaths = "collection")
     List<Document> findAllByCollectionId(Long collectionId, Sort sort);
 
+    @EntityGraph(attributePaths = "collection")
+    List<Document> findAllByIdIn(List<Long> ids);
+
     long countByCollectionId(Long collectionId);
 
     /** Speichert das Ergebnis der Zusammenfassung, ohne updatedAt zu ändern. Liefert 0, wenn es das Dokument nicht gibt. */

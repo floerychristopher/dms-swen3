@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
@@ -23,12 +25,24 @@ import java.util.List;
 @Tag(name = "Documents", description = "Manage documents (metadata)")
 public class DocumentController {
 
+    private static final int SEARCH_MAX_LENGTH = 200;
+
     private final DocumentService documentService;
 
     @GetMapping
     @Operation(summary = "List all documents (newest first)")
     public List<DocumentResponse> getAllDocuments() {
         return documentService.getAllDocuments();
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "Full-text search in title, description and content (best matches first)")
+    @ApiResponse(responseCode = "200", description = "Matching documents")
+    @ApiResponse(responseCode = "400", description = "Search term is missing or too long")
+    @ApiResponse(responseCode = "503", description = "Search is temporarily unavailable")
+    public List<DocumentResponse> searchDocuments(
+            @RequestParam("q") @NotBlank @Size(max = SEARCH_MAX_LENGTH) String query) {
+        return documentService.searchDocuments(query);
     }
 
     @GetMapping("/{id}")

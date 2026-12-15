@@ -1,5 +1,6 @@
 package at.technikum.dms.exception;
 
+import at.technikum.dms.search.DocumentSearchException;
 import at.technikum.dms.storage.DocumentStorageException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -86,6 +87,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidPdfException.class)
     public ProblemDetail handleInvalidPdf(InvalidPdfException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(DocumentSearchException.class)
+    public ProblemDetail handleSearchFailure(DocumentSearchException ex) {
+        log.error("Document search failed", ex);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Document search is temporarily unavailable");
     }
 
     @ExceptionHandler(DocumentStorageException.class)

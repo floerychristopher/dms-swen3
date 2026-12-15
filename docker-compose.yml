@@ -26,6 +26,7 @@ services:
       - SPRING_DATASOURCE_USERNAME=db_user
       - SPRING_DATASOURCE_PASSWORD=db_password
       - DMS_STORAGE_URL=http://minio:9000
+      - DMS_ELASTICSEARCH_URL=http://elasticsearch:9200
       - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=dms_user
@@ -36,6 +37,8 @@ services:
       rabbitmq:
         condition: service_healthy
       minio:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "/bin/bash -c 'echo > /dev/tcp/localhost/8081'"]

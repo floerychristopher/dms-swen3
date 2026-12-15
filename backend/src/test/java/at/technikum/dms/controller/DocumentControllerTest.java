@@ -4,6 +4,7 @@ import at.technikum.dms.dto.DocumentRequest;
 import at.technikum.dms.dto.DocumentResponse;
 import at.technikum.dms.entity.SummaryStatus;
 import at.technikum.dms.exception.ResourceNotFoundException;
+import at.technikum.dms.search.DocumentSearchException;
 import at.technikum.dms.service.DocumentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +50,32 @@ class DocumentControllerTest {
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].title").value("Test Title"))
                 .andExpect(jsonPath("$[0].createdAt").value("2026-10-01T12:00:00"));
+    }
+
+    @Test
+    void searchDocuments_returnsMatches() throws Exception {
+        when(documentService.searchDocuments("Hello")).thenReturn(List.of(response(1L, "HelloWorld")));
+
+        mockMvc.perform(get("/api/documents/search").param("q", "Hello"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("HelloWorld"));
+    }
+
+    @Test
+    void searchDocuments_withoutTerm_returns400() throws Exception {
+        mockMvc.perform(get("/api/documents/search")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/documents/search").param("q", " ")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/documents/search").param("q", "x".repeat(201))).andExpect(status().isBadRequest());
+        verifyNoInteractions(documentService);
+    }
+
+    @Test
+    void searchDocuments_elasticsearchDown_returns503() throws Exception {
+        when(documentService.searchDocuments("Hello")).thenThrow(new DocumentSearchException("down", null));
+
+        mockMvc.perform(get("/api/documents/search").param("q", "Hello"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value("Document search is temporarily unavailable"));
     }
 
     @Test
