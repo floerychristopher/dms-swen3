@@ -31,6 +31,14 @@ describe('DocumentService', () => {
     expect(result).toEqual([doc]);
   });
 
+  it('search() sends GET /api/documents/search with the encoded term', () => {
+    service.search('Müller & Co').subscribe();
+    const req = http.expectOne(r => r.url === '/api/documents/search');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('q')).toBe('Müller & Co');
+    req.flush([doc]);
+  });
+
   it('getById() sends GET /api/documents/:id', () => {
     service.getById(1).subscribe();
     const req = http.expectOne('/api/documents/1');

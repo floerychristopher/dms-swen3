@@ -14,6 +14,10 @@ export class DocumentService {
     return this.http.get<DocumentResponse[]>(this.apiUrl);
   }
 
+  search(query: string): Observable<DocumentResponse[]> {
+    return this.http.get<DocumentResponse[]>(`${this.apiUrl}/search`, { params: { q: query } });
+  }
+
   getById(id: number): Observable<DocumentResponse> {
     return this.http.get<DocumentResponse>(`${this.apiUrl}/${id}`);
   }
