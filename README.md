@@ -59,3 +59,21 @@ Die Suche läuft über das Backend. Sie durchsucht Titel, Beschreibung und Inhal
 ```powershell
 curl.exe -s "http://localhost:8080/api/documents/search?q=Hello"
 ```
+
+## Smartphone-App
+
+Die App in `mobile-app` (Expo / React Native) zeigt Dokumente mit Zusammenfassung an, durchsucht sie, lädt PDFs hoch und löscht Dokumente. Sie greift wie der Browser über Port 80 auf das System zu.
+
+1. Node.js 22 oder neuer auf dem PC und **Expo Go** (aktuelle Version aus dem App Store oder Play Store) auf dem Handy installieren.
+2. PC und Handy mit demselben WLAN verbinden und die Container starten.
+3. Die App starten und den QR-Code scannen (Android: in Expo Go, iPhone: mit der Kamera).
+
+```powershell
+cd mobile-app
+npm ci
+npx expo start
+```
+
+Die App verwendet automatisch die IP-Adresse des PCs, von dem sie geladen wurde. Unter **Settings** (Zahnrad) lässt sich die Adresse ändern.
+
+Falls die App den Server nicht erreicht, am Handy im Browser `http://<IP-des-PCs>` öffnen. Lädt die Seite nicht, blockiert meist die Windows-Firewall oder das WLAN (z.B. im Campus-Netz) die Verbindung. Dann hilft ein Hotspot. Wer in Expo Go angemeldet ist, muss sich eventuell auch am PC mit `npx expo login` anmelden.
