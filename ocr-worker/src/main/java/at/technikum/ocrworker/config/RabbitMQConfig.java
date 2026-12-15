@@ -16,8 +16,9 @@ public class RabbitMQConfig {
     public static final String OCR_FAILED_QUEUE = "document.ocr.failed";
     /** Fanout: jeder Worker bindet seine eigene Queue und bekommt jedes OCR-Ergebnis. */
     public static final String OCR_COMPLETED_EXCHANGE = "document.ocr.completed";
-    /** Muss mit dem Queue-Namen im GenAI-Worker übereinstimmen. */
+    /** Müssen mit den Queue-Namen im GenAI-Worker übereinstimmen. */
     public static final String GENAI_QUEUE = "document.genai";
+    public static final String INDEXING_QUEUE = "document.indexing";
     /** Muss mit dem Queue-Namen im REST-Server übereinstimmen. */
     public static final String SUMMARY_QUEUE = "document.summary";
 
@@ -30,6 +31,16 @@ public class RabbitMQConfig {
     @Bean
     public Queue genAiQueue() {
         return new Queue(GENAI_QUEUE, true);
+    }
+
+    @Bean
+    public Queue indexingQueue() {
+        return new Queue(INDEXING_QUEUE, true);
+    }
+
+    @Bean
+    public Binding indexingBinding(Queue indexingQueue, FanoutExchange ocrCompletedExchange) {
+        return BindingBuilder.bind(indexingQueue).to(ocrCompletedExchange);
     }
 
     @Bean

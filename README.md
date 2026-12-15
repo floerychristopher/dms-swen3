@@ -34,6 +34,7 @@ Der Ablauf über RabbitMQ (Konsole unter `http://localhost:15672`, Anmeldung mit
 |---|---|---|---|
 | PDF hochgeladen | `document.created` | backend | ocr-worker |
 | Text erkannt | `document.ocr.completed` (Fanout) → `document.genai` | ocr-worker | genai-worker |
+| Text erkannt | `document.ocr.completed` (Fanout) → `document.indexing` | ocr-worker | genai-worker |
 | Zusammenfassung fertig oder fehlgeschlagen | `document.summary` | genai-worker | backend |
 
 Vorübergehende Fehler der API (Timeout, HTTP 429 und 5xx) wiederholt der Worker nach 5, 15 und 45 Sekunden. Danach liegt die Nachricht in `document.genai.failed`. Dauerhafte Fehler wie ein ungültiger API-Key werden sofort als `FAILED` gemeldet. Ohne API-Key laufen Upload und OCR normal weiter.
@@ -43,4 +44,12 @@ Das Backend speichert das Ergebnis in den Spalten `summary` und `summary_status`
 ```powershell
 curl.exe -s http://localhost:8080/api/documents/1
 docker compose exec postgres psql -U db_user -d document_db -c "select id, title, summary_status, summary from documents;"
+```
+
+## Volltextsuche mit Elasticsearch
+
+Der `genai-worker` speichert den erkannten Text außerdem in Elasticsearch (Index `documents`). Das Indexing hat eine eigene Queue und funktioniert deshalb auch ohne Gemini. Es wird ebenfalls bis zu dreimal wiederholt, danach liegt die Nachricht in `document.indexing.failed`.
+
+```powershell
+curl.exe -s "http://localhost:9200/documents/_search?q=content:Hello&pretty"
 ```

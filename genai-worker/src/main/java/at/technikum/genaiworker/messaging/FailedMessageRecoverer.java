@@ -12,26 +12,40 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Nach dem letzten erfolglosen Versuch: Nachricht aufheben und dem REST-Server den Fehler melden. */
+/**
+ * Nach dem letzten erfolglosen Versuch: Nachricht in der passenden Fehler-Queue aufheben. Bei einer
+ * Zusammenfassung erfährt zusätzlich der REST-Server, dass es keine geben wird.
+ */
 @Component
-public class SummaryFailureRecoverer implements MessageRecoverer {
-    private static final Logger log = LoggerFactory.getLogger(SummaryFailureRecoverer.class);
+public class FailedMessageRecoverer implements MessageRecoverer {
+    private static final Logger log = LoggerFactory.getLogger(FailedMessageRecoverer.class);
 
-    private final MessageRecoverer failedQueue;
+    private final MessageRecoverer genAiFailedQueue;
+    private final MessageRecoverer indexingFailedQueue;
     private final SummaryResultPublisher publisher;
     private final JsonMapper jsonMapper;
 
-    public SummaryFailureRecoverer(RabbitTemplate rabbitTemplate, SummaryResultPublisher publisher,
+    public FailedMessageRecoverer(RabbitTemplate rabbitTemplate, SummaryResultPublisher publisher,
                                    JsonMapper jsonMapper) {
-        this.failedQueue = new RepublishMessageRecovererWithConfirms(rabbitTemplate, "",
-                RabbitMQConfig.GENAI_FAILED_QUEUE, CachingConnectionFactory.ConfirmType.CORRELATED);
+        this.genAiFailedQueue = recoverTo(rabbitTemplate, RabbitMQConfig.GENAI_FAILED_QUEUE);
+        this.indexingFailedQueue = recoverTo(rabbitTemplate, RabbitMQConfig.INDEXING_FAILED_QUEUE);
         this.publisher = publisher;
         this.jsonMapper = jsonMapper;
     }
 
+    private static MessageRecoverer recoverTo(RabbitTemplate rabbitTemplate, String queue) {
+        return new RepublishMessageRecovererWithConfirms(rabbitTemplate, "", queue,
+                CachingConnectionFactory.ConfirmType.CORRELATED);
+    }
+
     @Override
     public void recover(Message message, Throwable cause) {
-        failedQueue.recover(message, cause);
+        if (RabbitMQConfig.INDEXING_QUEUE.equals(message.getMessageProperties().getConsumerQueue())) {
+            log.error("Giving up on indexing. Moving message to {}", RabbitMQConfig.INDEXING_FAILED_QUEUE, cause);
+            indexingFailedQueue.recover(message, cause);
+            return;
+        }
+        genAiFailedQueue.recover(message, cause);
         try {
             Long documentId = jsonMapper.readValue(message.getBody(), OcrCompletedMessage.class).documentId();
             log.error("Giving up on summary of document {} after all retries", documentId, cause);

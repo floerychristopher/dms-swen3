@@ -11,11 +11,13 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitMQConfig {
-    /** Exchange und Queue müssen mit den Namen im OCR-Worker übereinstimmen. */
+    /** Exchange und beide Queues müssen mit den Namen im OCR-Worker übereinstimmen. */
     public static final String OCR_COMPLETED_EXCHANGE = "document.ocr.completed";
     public static final String GENAI_QUEUE = "document.genai";
+    public static final String INDEXING_QUEUE = "document.indexing";
     /** Nachrichten, die auch nach allen Wiederholungen nicht verarbeitet werden konnten. */
     public static final String GENAI_FAILED_QUEUE = "document.genai.failed";
+    public static final String INDEXING_FAILED_QUEUE = "document.indexing.failed";
     /** Muss mit dem Queue-Namen im REST-Server übereinstimmen. */
     public static final String SUMMARY_QUEUE = "document.summary";
 
@@ -32,6 +34,21 @@ public class RabbitMQConfig {
     @Bean
     public Binding genAiBinding(Queue genAiQueue, FanoutExchange ocrCompletedExchange) {
         return BindingBuilder.bind(genAiQueue).to(ocrCompletedExchange);
+    }
+
+    @Bean
+    public Queue indexingQueue() {
+        return new Queue(INDEXING_QUEUE, true);
+    }
+
+    @Bean
+    public Binding indexingBinding(Queue indexingQueue, FanoutExchange ocrCompletedExchange) {
+        return BindingBuilder.bind(indexingQueue).to(ocrCompletedExchange);
+    }
+
+    @Bean
+    public Queue indexingFailedQueue() {
+        return new Queue(INDEXING_FAILED_QUEUE, true);
     }
 
     @Bean

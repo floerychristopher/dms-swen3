@@ -23,6 +23,8 @@ spring:
           max-interval: 60s
 
 dms:
+  elasticsearch:
+    url: http://localhost:9200
   genai:
     base-url: https://generativelanguage.googleapis.com
     # Kommt per Umgebungsvariable GEMINI_API_KEY (docker-compose liest sie aus .env)

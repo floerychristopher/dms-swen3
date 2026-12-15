@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
+/** GenAI-Worker: erzeugt aus dem erkannten Text eine Zusammenfassung. */
 @Component
 public class OcrCompletedListener {
     private static final Logger log = LoggerFactory.getLogger(OcrCompletedListener.class);
@@ -22,7 +23,7 @@ public class OcrCompletedListener {
 
     /**
      * Dauerhafte Fehler (z.B. ungültiger API-Key) werden sofort als FAILED gemeldet. Alle anderen Exceptions
-     * lösen eine Wiederholung aus; nach dem letzten Versuch übernimmt der {@link SummaryFailureRecoverer}.
+     * lösen eine Wiederholung aus; nach dem letzten Versuch übernimmt der {@link FailedMessageRecoverer}.
      */
     @RabbitListener(queues = RabbitMQConfig.GENAI_QUEUE)
     public void onOcrCompleted(OcrCompletedMessage message) {
