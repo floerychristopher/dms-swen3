@@ -1,6 +1,6 @@
 # DMS – Sprint 5
 
-Docker Desktop mit Linux-Containern starten und im Projektverzeichnis ausführen.
+Docker Desktop starten und im Projektverzeichnis ausführen.
 
 ```powershell
 docker compose build
