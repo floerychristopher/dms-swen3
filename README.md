@@ -1,4 +1,4 @@
-# DMS – Sprint 4
+# DMS – Sprint 5
 
 Docker Desktop mit Linux-Containern starten und im Projektverzeichnis ausführen.
 
@@ -16,3 +16,24 @@ docker compose logs --tail 30 ocr-worker
 ```
 
 Die API antwortet mit `201 Created` und einem `Location`-Header. Die Texterkennung läuft im Hintergrund. Nach der Verarbeitung protokolliert der Worker `Completed OCR for document <id>` mit Seitenzahl und Pfad zum Ergebnis. In der MinIO-Konsole unter `http://localhost:9090` liegt die PDF im Bucket `documents`. Der erkannte UTF-8-Text liegt im gleichen Bucket unter `ocr/<storage-key>.txt`.
+
+## GenAI-Zusammenfassung
+
+Nach der Texterkennung schickt der `genai-worker` den Text an Google Gemini. Dafür vor dem ersten Start einen API-Key unter <https://aistudio.google.com/apikey> erstellen und in die Datei `.env` eintragen.
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+docker compose up -d --build --wait
+docker compose logs --tail 30 genai-worker
+```
+
+Der Ablauf über RabbitMQ (Konsole unter `http://localhost:15672`, Anmeldung mit `dms_user` / `dms_password`):
+
+| Schritt | Exchange/Queue | Sender | Empfänger |
+|---|---|---|---|
+| PDF hochgeladen | `document.created` | backend | ocr-worker |
+| Text erkannt | `document.ocr.completed` (Fanout) → `document.genai` | ocr-worker | genai-worker |
+| Zusammenfassung fertig oder fehlgeschlagen | `document.summary` | genai-worker | backend |
+
+Vorübergehende Fehler der API (Timeout, HTTP 429 und 5xx) wiederholt der Worker nach 5, 15 und 45 Sekunden. Danach liegt die Nachricht in `document.genai.failed`. Dauerhafte Fehler wie ein ungültiger API-Key werden sofort als `FAILED` gemeldet. Ohne API-Key laufen Upload und OCR normal weiter.

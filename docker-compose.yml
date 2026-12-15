@@ -103,6 +103,22 @@ services:
       minio:
         condition: service_healthy
 
+  genai-worker:
+    build: ./genai-worker
+    container_name: dms_genai_worker
+    restart: unless-stopped
+    environment:
+      # Werte kommen aus der Datei .env (Vorlage: .env.example)
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=dms_user
+      - SPRING_RABBITMQ_PASSWORD=dms_password
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   rabbitmq_data:

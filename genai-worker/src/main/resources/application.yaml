@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: genai-worker
+  rabbitmq:
+    # Lokale Defaults (passend zu docker-compose); im Container per SPRING_RABBITMQ_* überschrieben
+    host: localhost
+    port: 5672
+    username: dms_user
+    password: dms_password
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: 1
+        # Nur vorübergehende Fehler (Timeout, 429, 5xx) landen hier: Wartezeit 5s, 15s, 45s
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 5s
+          multiplier: 3
+          max-interval: 60s
+
+dms:
+  genai:
+    base-url: https://generativelanguage.googleapis.com
+    # Kommt per Umgebungsvariable GEMINI_API_KEY (docker-compose liest sie aus .env)
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    connect-timeout: 5s
+    read-timeout: 60s
+    # Längere Texte werden gekürzt, um Kosten und Laufzeit zu begrenzen
+    max-input-characters: 200000
