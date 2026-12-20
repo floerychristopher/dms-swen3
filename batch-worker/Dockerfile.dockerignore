@@ -1,0 +1,9 @@
+*
+!backend/
+!backend/mvnw
+!backend/.mvn/
+!backend/.mvn/**
+!batch-worker/
+!batch-worker/pom.xml
+!batch-worker/src/
+!batch-worker/src/**

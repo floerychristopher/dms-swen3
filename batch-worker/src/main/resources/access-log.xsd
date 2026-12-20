@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+    <xs:simpleType name="label">
+        <xs:restriction base="xs:token">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="255"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="timestamp">
+        <xs:restriction base="xs:dateTime">
+            <xs:pattern value=".*(Z|[+-][0-9]{2}:[0-9]{2})"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="outcome">
+        <xs:restriction base="xs:token">
+            <xs:enumeration value="ALLOWED"/>
+            <xs:enumeration value="DENIED"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:element name="accessLog">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="access" minOccurs="1" maxOccurs="10000">
+                    <xs:complexType>
+                        <xs:attribute name="timestamp" type="timestamp" use="required"/>
+                        <xs:attribute name="principal" type="label" use="required"/>
+                        <xs:attribute name="resource" type="label" use="required"/>
+                        <xs:attribute name="action" type="label" use="required"/>
+                        <xs:attribute name="outcome" type="outcome" use="required"/>
+                    </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+            <xs:attribute name="source" type="label" use="required"/>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

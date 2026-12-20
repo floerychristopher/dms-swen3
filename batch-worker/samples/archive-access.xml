@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<accessLog source="demo-archive">
+    <access timestamp="2026-12-19T07:21:00Z" principal="demo-service" resource="/archive/2026" action="READ" outcome="ALLOWED"/>
+</accessLog>

@@ -146,6 +146,26 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  batch-worker:
+    build:
+      context: .
+      dockerfile: batch-worker/Dockerfile
+    restart: unless-stopped
+    environment:
+      BATCH_DB_URL: jdbc:postgresql://postgres:5432/document_db
+      BATCH_DB_USER: db_user
+      BATCH_DB_PASSWORD: db_password
+      BATCH_RUN_TIME: "${BATCH_RUN_TIME:-01:00}"
+      BATCH_TIME_ZONE: "${BATCH_TIME_ZONE:-Europe/Vienna}"
+      BATCH_INPUT_DIR: "${BATCH_INPUT_DIR:-/batch-data/input}"
+      BATCH_ARCHIVE_DIR: "${BATCH_ARCHIVE_DIR:-/batch-data/archive}"
+      BATCH_FILENAME_GLOB: "${BATCH_FILENAME_GLOB:-*.xml}"
+    volumes:
+      - "${BATCH_HOST_DIR:-./batch-data}:/batch-data"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   rabbitmq_data:

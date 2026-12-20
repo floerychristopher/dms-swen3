@@ -1,0 +1,9 @@
+*
+!indexing-worker/
+!indexing-worker/pom.xml
+!indexing-worker/src/
+!indexing-worker/src/**
+!ocr-worker/
+!ocr-worker/mvnw
+!ocr-worker/.mvn/
+!ocr-worker/.mvn/**
