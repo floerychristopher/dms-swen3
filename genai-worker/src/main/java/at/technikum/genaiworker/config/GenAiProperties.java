@@ -14,6 +14,10 @@ public record GenAiProperties(
         Duration readTimeout,
         int maxInputCharacters
 ) {
+    public boolean isApiKeyMissing() {
+        return apiKey == null || apiKey.isBlank();
+    }
+
     /** Ohne den API-Key, damit er nie in einem Log landet. */
     @Override
     public String toString() {

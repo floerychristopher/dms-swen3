@@ -19,7 +19,7 @@ Die API antwortet mit `201 Created` und einem `Location`-Header. Die Texterkennu
 
 ## GenAI-Zusammenfassung
 
-Nach der Texterkennung schickt der `genai-worker` den Text an Google Gemini. Dafür vor dem ersten Start einen API-Key unter <https://aistudio.google.com/apikey> erstellen und in die Datei `.env` eintragen.
+Nach der Texterkennung schickt der `genai-worker` den Text über Spring AI an Google Gemini. Dafür vor dem ersten Start einen API-Key unter <https://aistudio.google.com/apikey> erstellen und in die Datei `.env` eintragen.
 
 ```powershell
 Copy-Item .env.example .env

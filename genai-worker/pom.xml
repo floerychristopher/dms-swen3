@@ -14,7 +14,20 @@
 
 	<properties>
 		<java.version>25</java.version>
+		<spring-ai.version>2.1.1</spring-ai.version>
 	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>${spring-ai.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 
 	<dependencies>
 		<!-- RabbitMQ (OCR-Ergebnisse empfangen, Zusammenfassungen senden) -->
@@ -27,7 +40,13 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-jackson</artifactId>
 		</dependency>
-		<!-- RestClient für die Gemini-API (ohne Webserver) -->
+		<!-- Spring AI: ChatModel für Google Gemini. Ohne Starter, weil dessen Autokonfiguration den Start
+		     ohne API-Key abbricht und damit auch das Indexing lahmlegen würde. -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-google-genai</artifactId>
+		</dependency>
+		<!-- RestClient für Elasticsearch (ohne Webserver) -->
 		<dependency>
 			<groupId>org.springframework</groupId>
 			<artifactId>spring-web</artifactId>
