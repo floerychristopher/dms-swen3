@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: batch-worker
+  datasource:
+    url: ${BATCH_DB_URL}
+    username: ${BATCH_DB_USER}
+    password: ${BATCH_DB_PASSWORD}
+    hikari:
+      # Der Worker wartet fast den ganzen Tag: in dieser Zeit keine Verbindungen offen halten
+      minimum-idle: 0
+      maximum-pool-size: 3
+      data-source-properties:
+        connectTimeout: 5
+        socketTimeout: 60
+  sql:
+    init:
+      # Legt die Tabellen aus schema.sql an, falls sie fehlen
+      mode: always
+  batch:
+    job:
+      # Jobs startet der FolderImporter (einer pro Datei), nicht Spring Boot beim Hochfahren
+      enabled: false
+    jdbc:
+      # Tabellen für die Job-Historie (BATCH_*)
+      initialize-schema: always
+      # Zeitplan und manueller Import dürfen gleichzeitig laufen
+      isolation-level-for-create: read_committed
+
+batch:
+  input-dir: ${BATCH_INPUT_DIR}
+  archive-dir: ${BATCH_ARCHIVE_DIR}
+  filename-glob: ${BATCH_FILENAME_GLOB:*.xml}
+  run-time: ${BATCH_RUN_TIME:01:00}
+  time-zone: ${BATCH_TIME_ZONE:Europe/Vienna}

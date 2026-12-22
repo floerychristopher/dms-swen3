@@ -8,7 +8,6 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B package
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
-COPY --from=builder /app/target/batch-worker-1.0.0.jar app.jar
-COPY --from=builder /app/target/dependency lib
+COPY --from=builder /app/target/*.jar app.jar
 USER 1000:1000
-ENTRYPOINT ["java", "-cp", "app.jar:lib/*", "at.technikum.batchworker.BatchApplication"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
