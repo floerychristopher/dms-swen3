@@ -42,6 +42,9 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "/bin/bash -c 'echo > /dev/tcp/localhost/8081'"]
+      # Während des Starts jede Sekunde prüfen, damit abhängige Container sofort loslegen
+      start_period: 60s
+      start_interval: 1s
       interval: 10s
       timeout: 5s
       retries: 10
@@ -123,6 +126,8 @@ services:
       - elasticsearch_data:/usr/share/elasticsearch/data
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      start_period: 90s
+      start_interval: 1s
       interval: 10s
       timeout: 5s
       retries: 18

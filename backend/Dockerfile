@@ -18,17 +18,28 @@ COPY src ./src
 ARG SKIP_TESTS=false
 RUN ./mvnw -B package -DskipTests=${SKIP_TESTS}
 
+# JAR entpacken: startet schneller und ist Voraussetzung für den AOT-Cache
+RUN java -Djarmode=tools -jar target/*.jar extract --destination extracted --application-filename app.jar
+
 # ---------- Run-Stage: Nur fertiges JAR mit schlanker JRE ausführen ----------
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 # Nicht als root laufen
-RUN useradd --system --uid 1001 spring
+RUN useradd --system --uid 1001 spring && chown spring /app
 USER spring
 
 # Fertiges JAR aus Build Phase kopieren
-COPY --from=builder /app/target/*.jar app.jar
+COPY --from=builder --chown=spring /app/extracted/ ./
+
+# Probestart ohne Verbindung nach außen (endet vor dem Start der Listener): Java merkt sich die geladenen
+# Klassen in app.aot und startet damit deutlich schneller
+RUN java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh \
+    -Dspring.jpa.hibernate.ddl-auto=none \
+    -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
+    -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
+    -jar app.jar
 
 EXPOSE 8081
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-jar", "app.jar"]
