@@ -8,6 +8,7 @@ import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -26,11 +27,17 @@ public class DocumentStorage {
     private static final String BUCKET = "documents";
     private final MinioClient client;
 
+    @Autowired
     public DocumentStorage(@Value("${dms.storage.url}") String url,
                            @Value("${dms.storage.access-key}") String accessKey,
                            @Value("${dms.storage.secret-key}") String secretKey) {
-        client = MinioClient.builder().endpoint(url).credentials(accessKey, secretKey).build();
+        this(MinioClient.builder().endpoint(url).credentials(accessKey, secretKey).build());
         client.setTimeout(5000, 30000, 30000);
+    }
+
+    /** Für Tests: MinIO lässt sich durch einen Mock ersetzen. */
+    DocumentStorage(MinioClient client) {
+        this.client = client;
     }
 
     public String store(MultipartFile file) {

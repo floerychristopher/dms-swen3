@@ -8,6 +8,7 @@ import io.minio.StatObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -34,12 +35,18 @@ public class OcrService {
     private final MinioClient storage;
     private final String languages;
 
+    @Autowired
     public OcrService(@Value("${dms.storage.url}") String url,
                       @Value("${dms.storage.access-key}") String accessKey,
                       @Value("${dms.storage.secret-key}") String secretKey,
                       @Value("${dms.ocr.languages}") String languages) {
-        storage = MinioClient.builder().endpoint(url).credentials(accessKey, secretKey).build();
+        this(MinioClient.builder().endpoint(url).credentials(accessKey, secretKey).build(), languages);
         storage.setTimeout(5000, 30000, 30000);
+    }
+
+    /** Für Tests: MinIO lässt sich durch einen Mock ersetzen. */
+    OcrService(MinioClient storage, String languages) {
+        this.storage = storage;
         this.languages = languages;
     }
 
@@ -143,7 +150,8 @@ public class OcrService {
         Files.copy(pageText, output);
     }
 
-    private static void run(Path workspace, Path stdout, long deadline, String... command)
+    /** Startet ein externes Programm. Nicht private, damit Tests ohne Poppler und Tesseract auskommen. */
+    void run(Path workspace, Path stdout, long deadline, String... command)
             throws IOException, InterruptedException {
         long timeout = Math.min(COMMAND_TIMEOUT.toNanos(), deadline - System.nanoTime());
         if (timeout <= 0) {
