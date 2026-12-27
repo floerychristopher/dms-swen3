@@ -72,6 +72,8 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      # Auf ausgelasteten Rechnern braucht RabbitMQ länger: Fehlversuche in dieser Zeit zählen nicht
+      start_period: 90s
       interval: 5s
       timeout: 5s
       retries: 12
